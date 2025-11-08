@@ -1,0 +1,36 @@
+import re
+
+class APITokenExtractor:
+    PATTERNS = {
+        # Общие API ключи и токены
+        "API ключи": r"(?:api[_\s]?key|token|bearer)[=:\s]+[a-zA-Z0-9_\-]{16,}",  # Обрабатывает различные API ключи (например, "api_key=12345")
+        
+        # Специфичные для популярных сервисов
+        "AWS Access Key": r"\bAKIA[0-9A-Z]{16}\b",  # Ключи AWS начинаются с AKIA, за которым идут 16 символов.
+        "Stripe API Key": r"\bsk_live_[0-9a-zA-Z]{24,}\b",  # Ключи Stripe начинаются с sk_live_
+        "OpenAI API Key": r"\bsk-[a-zA-Z0-9]{48}\b",  # Ключи OpenAI начинаются с sk- и состоят из 48 символов.
+        "GitHub Token": r"\bghp_[a-zA-Z0-9]{36}\b",  # GitHub токены начинаются с ghp_.
+        "Slack Token": r"\bxox[baprs]-[0-9a-zA-Z\-]{10,}\b",  # Токены Slack могут быть разных типов (baprs), длина обычно 10+.
+        "Twilio API Key": r"\bSK[0-9a-f]{32}\b",  # Twilio API ключи начинаются с SK и состоят из 32 символов.
+        
+        # JWT токены (обычно с тремя частями, разделенными точками)
+        "JWT токены": r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+",
+        
+        # Дополнительные паттерны для других сервисов (если нужно)
+        "Google Cloud API Key": r"\bAIza[0-9A-Za-z\\-_]{35}\b",  # Google Cloud API ключи начинаются с AIza и состоят из 35 символов.
+        "Azure API Key": r"\b[A-Za-z0-9]{32,64}\b",  # Возможные ключи Azure, длина может варьироваться.
+        "GitLab Token": r"\bglpat-[a-zA-Z0-9]{20,40}\b",  # GitLab Personal Access Tokens (начинаются с glpat-).
+    }
+    
+    @classmethod
+    def extract(cls, content):
+        results = []
+        for name, pattern in cls.PATTERNS.items():
+            matches = re.finditer(pattern, content, re.IGNORECASE | re.DOTALL)
+            for match in matches:
+                results.append({
+                    'type': name,
+                    'value': match.group(0),
+                    'category': 'API Токены'
+                })
+        return results
